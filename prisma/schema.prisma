@@ -1,0 +1,43 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  sourceUrl   String?
+  category    String   // "AI", "Automation", "CEO"
+  status      String   @default("pending") // "pending", "approved", "posted", "rejected"
+  scheduledDate DateTime?
+  postedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  approvedBy  String?
+  approvedAt  DateTime?
+}
+
+model Settings {
+  id    String @id @default("1")
+  autoApprove Boolean @default(false)
+  postTime    String  @default("09:00") // Default posting time
+}
+
+model LinkedInCredentials {
+  id           String   @id @default("1")
+  accessToken  String   // In production, encrypt this
+  personUrn    String?  // Optional - may not be available without profile scope
+  expiresAt    DateTime?
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+

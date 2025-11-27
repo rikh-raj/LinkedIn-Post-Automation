@@ -1,0 +1,42 @@
+{
+  "name": "linkedin-post-automation",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "scheduler": "tsx src/server/scheduler.ts",
+    "init-db": "tsx src/scripts/initDb.ts",
+    "test-linkedin": "tsx src/scripts/testLinkedIn.ts",
+    "start:all": "concurrently \"npm run dev\" \"npm run scheduler\" --names \"NEXT,SCHEDULER\" --prefix-colors \"blue,green\"",
+    "dev:all": "npm run start:all"
+  },
+  "dependencies": {
+    "next": "^14.0.4",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@prisma/client": "^5.7.1",
+    "axios": "^1.6.2",
+    "node-cron": "^3.0.3",
+    "date-fns": "^3.0.6",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.6",
+    "@types/react": "^18.2.46",
+    "@types/react-dom": "^18.2.18",
+    "@types/node-cron": "^3.0.11",
+    "typescript": "^5.3.3",
+    "prisma": "^5.7.1",
+    "tsx": "^4.7.0",
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8.4.32",
+    "autoprefixer": "^10.4.16",
+    "eslint": "^8.56.0",
+    "eslint-config-next": "^14.0.4",
+    "concurrently": "^8.2.2"
+  }
+}
+
