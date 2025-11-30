@@ -9,7 +9,7 @@ export async function POST(
   try {
     const { id } = params
     const body = await request.json()
-    const { password } = body
+    const { password, scheduledDate: providedScheduledDate } = body
 
     // Simple password check (in production, use proper auth)
     if (password !== process.env.ADMIN_PASSWORD) {
@@ -30,14 +30,29 @@ export async function POST(
       )
     }
 
-    // Schedule for tomorrow at default time (9 AM)
-    const settings = await prisma.settings.findUnique({
-      where: { id: '1' }
-    })
+    // Use provided scheduled date or default to tomorrow at 9 AM
+    let scheduledDate: Date
+    
+    if (providedScheduledDate) {
+      scheduledDate = new Date(providedScheduledDate)
+      
+      // Validate that the date is in the future
+      if (scheduledDate <= new Date()) {
+        return NextResponse.json(
+          { success: false, error: 'Scheduled date must be in the future' },
+          { status: 400 }
+        )
+      }
+    } else {
+      // Default: Schedule for tomorrow at default time (9 AM)
+      const settings = await prisma.settings.findUnique({
+        where: { id: '1' }
+      })
 
-    const [hours, minutes] = (settings?.postTime || '09:00').split(':').map(Number)
-    const tomorrow = addDays(new Date(), 1)
-    const scheduledDate = setMinutes(setHours(tomorrow, hours), minutes)
+      const [hours, minutes] = (settings?.postTime || '09:00').split(':').map(Number)
+      const tomorrow = addDays(new Date(), 1)
+      scheduledDate = setMinutes(setHours(tomorrow, hours), minutes)
+    }
 
     const updatedPost = await prisma.post.update({
       where: { id },

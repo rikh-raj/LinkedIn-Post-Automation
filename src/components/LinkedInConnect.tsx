@@ -11,6 +11,7 @@ export default function LinkedInConnect({ onConnectionChange }: LinkedInConnectP
   const [isChecking, setIsChecking] = useState(true)
   const [isConnecting, setIsConnecting] = useState(false)
   const [personUrn, setPersonUrn] = useState<string | null>(null)
+  const [isFetchingUrn, setIsFetchingUrn] = useState(false)
 
   useEffect(() => {
     // Clean up any placeholder values first
@@ -122,6 +123,7 @@ export default function LinkedInConnect({ onConnectionChange }: LinkedInConnectP
         const data = await response.json()
         if (data.success) {
           setIsConnected(false)
+          setPersonUrn(null)
           if (onConnectionChange) {
             onConnectionChange()
           }
@@ -129,6 +131,26 @@ export default function LinkedInConnect({ onConnectionChange }: LinkedInConnectP
       } catch (error) {
         console.error('Error disconnecting LinkedIn:', error)
       }
+    }
+  }
+
+  const handleGetPersonUrn = async () => {
+    setIsFetchingUrn(true)
+    try {
+      const response = await fetch('/api/linkedin/get-person-urn')
+      const data = await response.json()
+      
+      if (data.success && data.personUrn) {
+        setPersonUrn(data.personUrn)
+        checkConnection() // Refresh to show updated status
+        alert(`✓ Person URN successfully detected and saved!\n\n${data.personUrn}`)
+      } else {
+        alert(`Could not automatically detect Person URN.\n\n${data.error || 'Please set it manually in your .env file.'}\n\nTo get it manually:\n1. Go to your LinkedIn profile\n2. View page source\n3. Search for "urn:li:person:"`)
+      }
+    } catch (error: any) {
+      alert(`Error: ${error.message || 'Failed to fetch Person URN'}`)
+    } finally {
+      setIsFetchingUrn(false)
     }
   }
 
@@ -196,9 +218,42 @@ export default function LinkedInConnect({ onConnectionChange }: LinkedInConnectP
       
       {isConnected && !personUrn && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-xs">
-          <div className="font-semibold text-yellow-800 mb-1">⚠ Person URN Not Set</div>
-          <div className="text-yellow-700">
-            Person URN is required for posting. Set <code className="bg-yellow-100 px-1 rounded">LINKEDIN_PERSON_URN</code> in your .env file.
+          <div className="font-semibold text-yellow-800 mb-2">⚠ Person URN Not Set</div>
+          <div className="text-yellow-700 mb-3">
+            Person URN is required for posting. Click the button below to try auto-detection, or set <code className="bg-yellow-100 px-1 rounded">LINKEDIN_PERSON_URN</code> in your .env file.
+          </div>
+          <button
+            onClick={handleGetPersonUrn}
+            disabled={isFetchingUrn}
+            className="w-full bg-yellow-600 text-white px-3 py-2 rounded text-xs font-medium hover:bg-yellow-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-2"
+          >
+            {isFetchingUrn ? (
+              <>
+                <div className="inline-block animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-2"></div>
+                Detecting...
+              </>
+            ) : (
+              '🔍 Auto-Detect Person URN'
+            )}
+          </button>
+          <div className="text-yellow-700 text-xs mt-2 pt-2 border-t border-yellow-200">
+            <strong>Manual Setup:</strong> If OAuth doesn't work, you can use manual tokens. See <code className="bg-yellow-100 px-1 rounded">MANUAL_TOKEN_SETUP.md</code> for instructions.
+          </div>
+        </div>
+      )}
+      
+      {!isConnected && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs mt-2">
+          <div className="font-semibold text-blue-800 mb-2">💡 Alternative: Manual Token Setup</div>
+          <div className="text-blue-700 mb-2">
+            If OAuth doesn't work, you can bypass it by setting manual tokens in your <code className="bg-blue-100 px-1 rounded">.env</code> file:
+          </div>
+          <div className="bg-blue-100 p-2 rounded text-xs font-mono mb-2">
+            LINKEDIN_ACCESS_TOKEN="your_token"<br/>
+            LINKEDIN_PERSON_URN="urn:li:person:YOUR_ID"
+          </div>
+          <div className="text-blue-600 text-xs">
+            See <code className="bg-blue-100 px-1 rounded">MANUAL_TOKEN_SETUP.md</code> for detailed instructions.
           </div>
         </div>
       )}

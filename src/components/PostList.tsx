@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import PostCard from './PostCard'
+import ScheduleModal from './ScheduleModal'
 
 interface Post {
   id: string
@@ -23,12 +24,28 @@ interface PostListProps {
 export default function PostList({ posts, onUpdate }: PostListProps) {
   const [password, setPassword] = useState('')
   const [showPasswordModal, setShowPasswordModal] = useState(false)
+  const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null)
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
+  const [scheduledDate, setScheduledDate] = useState<Date | null>(null)
 
   const handleAction = (postId: string, type: 'approve' | 'reject') => {
     setSelectedPostId(postId)
     setActionType(type)
+    
+    if (type === 'approve') {
+      // Show schedule modal first for approve
+      setShowScheduleModal(true)
+    } else {
+      // Show password modal directly for reject
+      setShowPasswordModal(true)
+    }
+  }
+
+  const handleScheduleConfirm = (scheduledDateTime: Date) => {
+    setScheduledDate(scheduledDateTime)
+    setShowScheduleModal(false)
+    // Now show password modal
     setShowPasswordModal(true)
   }
 
@@ -37,20 +54,27 @@ export default function PostList({ posts, onUpdate }: PostListProps) {
 
     const endpoint = actionType === 'approve' ? 'approve' : 'reject'
     
+    const body: any = { password }
+    if (actionType === 'approve' && scheduledDate) {
+      body.scheduledDate = scheduledDate.toISOString()
+    }
+    
     try {
       const response = await fetch(`/api/posts/${selectedPostId}/${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ password })
+        body: JSON.stringify(body)
       })
 
       const data = await response.json()
 
       if (data.success) {
         setShowPasswordModal(false)
+        setShowScheduleModal(false)
         setPassword('')
+        setScheduledDate(null)
         onUpdate()
         alert(actionType === 'approve' 
           ? `Post approved! Scheduled for ${new Date(data.post.scheduledDate).toLocaleString()}`
@@ -68,6 +92,16 @@ export default function PostList({ posts, onUpdate }: PostListProps) {
 
   return (
     <div>
+      <ScheduleModal
+        isOpen={showScheduleModal}
+        onClose={() => {
+          setShowScheduleModal(false)
+          setSelectedPostId(null)
+          setActionType(null)
+        }}
+        onConfirm={handleScheduleConfirm}
+      />
+
       {showPasswordModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg max-w-md w-full mx-4">
@@ -76,7 +110,9 @@ export default function PostList({ posts, onUpdate }: PostListProps) {
             </h3>
             <p className="text-gray-600 mb-4">
               {actionType === 'approve' 
-                ? 'This post will be scheduled for tomorrow. Enter password to confirm:'
+                ? scheduledDate
+                  ? `This post will be scheduled for ${scheduledDate.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}. Enter password to confirm:`
+                  : 'Enter password to confirm approval:'
                 : 'Enter password to reject this post:'}
             </p>
             <input
@@ -102,6 +138,7 @@ export default function PostList({ posts, onUpdate }: PostListProps) {
                 onClick={() => {
                   setShowPasswordModal(false)
                   setPassword('')
+                  setScheduledDate(null)
                 }}
                 className="flex-1 py-2 px-4 rounded-lg font-medium bg-gray-200 text-gray-800 hover:bg-gray-300"
               >

@@ -87,7 +87,7 @@ export default function PostCard({ post, onApprove, onReject }: PostCardProps) {
             onClick={onApprove}
             className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors font-medium"
           >
-            Approve (Schedule for Tomorrow)
+            Approve & Schedule
           </button>
           <button
             onClick={onReject}

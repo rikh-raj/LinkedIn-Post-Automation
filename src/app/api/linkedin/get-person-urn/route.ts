@@ -67,7 +67,11 @@ export async function GET() {
       const errorData = error?.response?.data || {}
       
       // Look for Person URN in error message or data
-      const urnMatch = errorMessage.match(/urn:li:person:([\w-]+)/i)
+      // Try both person and member formats
+      const personUrnMatch = errorMessage.match(/urn:li:person:([\w-]+)/i)
+      const memberUrnMatch = errorMessage.match(/urn:li:member:([\w-]+)/i)
+      
+      const urnMatch = personUrnMatch || memberUrnMatch
       
       if (urnMatch && urnMatch[1]) {
         const extractedId = urnMatch[1]
@@ -75,12 +79,17 @@ export async function GET() {
         // Validate it's not a placeholder or test value
         const isPlaceholder = extractedId === 'PLACEHOLDER' || 
                              extractedId === 'TEST' ||
+                             extractedId === 'YOUR_ID_HERE' ||
                              extractedId.toLowerCase().includes('placeholder') ||
                              extractedId.toLowerCase().includes('test') ||
+                             extractedId.toLowerCase().includes('your_id') ||
                              extractedId.length < 5
         
         if (!isPlaceholder) {
-          const personUrn = urnMatch[0]
+          // Always use person format for storage, we'll convert to member when posting
+          const personUrn = personUrnMatch 
+            ? personUrnMatch[0] 
+            : `urn:li:person:${extractedId}`
           
           // Update database with Person URN
           try {
@@ -94,7 +103,8 @@ export async function GET() {
           
           return NextResponse.json({
             success: true,
-            personUrn: personUrn
+            personUrn: personUrn,
+            message: 'Person URN automatically detected and saved!'
           })
         }
       }

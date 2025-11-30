@@ -27,12 +27,17 @@ export async function GET(request: Request) {
   const scopeString = scopes.join(' ')
 
   // LinkedIn OAuth authorization URL
+  // Only request w_member_social - this is the minimum required for posting
+  // Note: We explicitly only request this scope to avoid unauthorized scope errors
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
     `response_type=code&` +
     `client_id=${encodeURIComponent(clientId)}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
     `state=${encodeURIComponent(state)}&` +
     `scope=${encodeURIComponent(scopeString)}`
+
+  console.log('LinkedIn OAuth: Requesting scopes:', scopeString)
+  console.log('LinkedIn OAuth: Redirect URI:', redirectUri)
 
   return NextResponse.redirect(authUrl)
 }
